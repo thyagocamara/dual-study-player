@@ -26,3 +26,6 @@ dist-ssr
 public/*.mp3
 public/*.mp4
 public/*.wav
+public/*.mkv
+public/*.webm
+!public/clip.webm
