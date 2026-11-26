@@ -3,3 +3,8 @@
     margin: 0;
     padding: 0;
 }
+
+video {
+    width: 100%;
+    max-width: 600px;
+}
