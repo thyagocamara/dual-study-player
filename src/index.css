@@ -9,10 +9,21 @@ video {
     max-width: 600px;
 }
 
+ul {
+    max-height: 200px;
+    overflow-y: auto;
+}
+
 li {
     opacity: 50%;
+    cursor: pointer;
     border-left: 3px solid transparent;
     transition: opacity 0.2s, border-color 0.2s;
+}
+
+li:hover {
+    opacity: 80%;
+    border-left-color: gray;
 }
 
 .isActive {
