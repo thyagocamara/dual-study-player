@@ -21,6 +21,10 @@ li {
     transition: opacity 0.2s, border-color 0.2s;
 }
 
+button {
+    cursor: pointer;
+}
+
 li:hover {
     opacity: 80%;
     border-left-color: gray;
@@ -29,4 +33,27 @@ li:hover {
 .isActive {
     opacity: 100%;
     border-left-color: black;
+}
+
+li>p {
+    transition: filter 0.5s;
+}
+
+.hidden-translation {
+    filter: blur(5px);
+    user-select: none;
+}
+
+li button {
+    padding: 5px;
+    margin: 5px 0px;
+}
+
+button.locked-loop {
+    color: aliceblue;
+    background-color: red;
+}
+
+li.locked-loop {
+    border-left-color: red;
 }
