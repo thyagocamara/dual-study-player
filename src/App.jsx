@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import mockTranscript from "./data/mockTranscript.json";
+import { parseSubtitles } from "./utils/parseSubtitles";
 
 function App() {
   const [currentTime, setCurrentTime] = useState(0);
@@ -8,6 +9,10 @@ function App() {
   const [showTranslation, setShowTranslation] = useState(false);
 
   const [loopedId, setLoopedId] = useState(null);
+
+  const [videoSrc, setVideoSrc] = useState("/clip.webm");
+
+  const [transcript, setTranscript] = useState(mockTranscript);
 
   const videoRef = useRef(null);
 
@@ -25,7 +30,7 @@ function App() {
       return;
     }
 
-    const itemTranscript = mockTranscript.find((x) => x.id === loopedId);
+    const itemTranscript = transcript.find((x) => x.id === loopedId);
 
     if (!itemTranscript) {
       return;
@@ -69,7 +74,7 @@ function App() {
     setLoopedId(id);
   };
 
-  const activeId = mockTranscript.find(
+  const activeId = transcript.find(
     (x) => currentTime >= x.start && currentTime < x.end,
   )?.id;
 
@@ -83,6 +88,14 @@ function App() {
     });
   }, [activeId]);
 
+  useEffect(() => {
+    if (!videoSrc.startsWith("blob:")) {
+      return;
+    }
+
+    return () => URL.revokeObjectURL(videoSrc);
+  }, [videoSrc]);
+
   return (
     <main>
       <h1>Dual Study Player</h1>
@@ -92,7 +105,51 @@ function App() {
           handleTimeUpdate(e);
         }}
         controls
-        src="/clip.webm"
+        src={videoSrc}
+      />
+      <input
+        type="file"
+        accept="video/*,audio/*"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+
+          if (!file) {
+            return;
+          }
+
+          const url = URL.createObjectURL(file);
+
+          setVideoSrc(url);
+          setCurrentTime(0);
+          setLoopedId(null);
+        }}
+      />
+      <input
+        type="file"
+        accept=".srt,.vtt"
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+
+          if (!file) {
+            return;
+          }
+
+          const text = await file.text();
+          const parsedSubtitles = parseSubtitles(text);
+
+          if (parsedSubtitles.length === 0) return;
+
+          const formattedTranscript = parsedSubtitles.map((item) => ({
+            id: item.id,
+            start: item.start,
+            end: item.end,
+            original: item.text,
+            translation: "",
+          }));
+
+          setTranscript(formattedTranscript);
+          setLoopedId(null);
+        }}
       />
       <button
         type="button"
@@ -101,7 +158,7 @@ function App() {
         {showTranslation ? "Ocultar tradução" : "Mostrar tradução"}
       </button>
       <ul>
-        {mockTranscript.map((itemTranscript) => {
+        {transcript.map((itemTranscript) => {
           const isActive = itemTranscript.id === activeId;
 
           return (
@@ -113,7 +170,12 @@ function App() {
             >
               <p>Original: {itemTranscript.original}</p>
               <p className={showTranslation ? "" : "hidden-translation"}>
-                Translation: {itemTranscript.translation}
+                Translation:{" "}
+                {itemTranscript.translation && (
+                  <p className={showTranslation ? "" : "hidden-translation"}>
+                    Translation: {itemTranscript.translation}
+                  </p>
+                )}
               </p>
               <button
                 type="button"
