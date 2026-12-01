@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import mockTranscript from "./data/mockTranscript.json";
-import { parseSubtitles } from "./utils/parseSubtitles";
+import { parseSubtitles, mergeTranslations } from "./utils/parseSubtitles";
 
 function App() {
   const [currentTime, setCurrentTime] = useState(0);
@@ -107,50 +107,90 @@ function App() {
         controls
         src={videoSrc}
       />
-      <input
-        type="file"
-        accept="video/*,audio/*"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
+      <label>
+        Vídeo
+        <input
+          type="file"
+          accept="video/*,audio/*"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
 
-          if (!file) {
-            return;
-          }
+            if (!file) {
+              return;
+            }
 
-          const url = URL.createObjectURL(file);
+            const url = URL.createObjectURL(file);
 
-          setVideoSrc(url);
-          setCurrentTime(0);
-          setLoopedId(null);
-        }}
-      />
-      <input
-        type="file"
-        accept=".srt,.vtt"
-        onChange={async (e) => {
-          const file = e.target.files?.[0];
+            setVideoSrc(url);
+            setCurrentTime(0);
+            setLoopedId(null);
 
-          if (!file) {
-            return;
-          }
+            e.target.value = "";
+          }}
+        />
+      </label>
 
-          const text = await file.text();
-          const parsedSubtitles = parseSubtitles(text);
+      <label>
+        Legenda
+        <input
+          type="file"
+          accept=".srt,.vtt"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
 
-          if (parsedSubtitles.length === 0) return;
+            if (!file) {
+              return;
+            }
 
-          const formattedTranscript = parsedSubtitles.map((item) => ({
-            id: item.id,
-            start: item.start,
-            end: item.end,
-            original: item.text,
-            translation: "",
-          }));
+            const text = await file.text();
+            const parsedSubtitles = parseSubtitles(text);
 
-          setTranscript(formattedTranscript);
-          setLoopedId(null);
-        }}
-      />
+            if (parsedSubtitles.length === 0) return;
+
+            const formattedTranscript = parsedSubtitles.map((item) => ({
+              id: item.id,
+              start: item.start,
+              end: item.end,
+              original: item.text,
+              translation: "",
+            }));
+
+            setTranscript(formattedTranscript);
+            setLoopedId(null);
+
+            e.target.value = "";
+          }}
+        />
+      </label>
+
+      <label>
+        Tradução
+        <input
+          type="file"
+          accept=".srt,.vtt"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+
+            if (!file) {
+              return;
+            }
+
+            const text = await file.text();
+
+            const parsedSubtitles = parseSubtitles(text);
+
+            if (parsedSubtitles.length === 0) {
+              return;
+            }
+
+            setTranscript((prev) => mergeTranslations(prev, parsedSubtitles));
+
+            setShowTranslation(true);
+            e.target.value = "";
+          }}
+        />
+      </label>
+
       <button
         type="button"
         onClick={() => setShowTranslation(!showTranslation)}
@@ -169,14 +209,11 @@ function App() {
               key={itemTranscript.id}
             >
               <p>Original: {itemTranscript.original}</p>
-              <p className={showTranslation ? "" : "hidden-translation"}>
-                Translation:{" "}
-                {itemTranscript.translation && (
-                  <p className={showTranslation ? "" : "hidden-translation"}>
-                    Translation: {itemTranscript.translation}
-                  </p>
-                )}
-              </p>
+              {itemTranscript.translation && (
+                <p className={showTranslation ? "" : "hidden-translation"}>
+                  Translation: {itemTranscript.translation}
+                </p>
+              )}
               <button
                 type="button"
                 className={itemTranscript.id === loopedId ? "locked-loop" : ""}

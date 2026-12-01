@@ -50,3 +50,19 @@ function parseTimestamp(timeStr) {
 
   return NaN;
 }
+
+export function mergeTranslations(transcript, translatedSubs) {
+  return transcript.map((item) => {
+    const matchingSubs = translatedSubs.filter((sub) => {
+      const overlap =
+        Math.min(item.end, sub.end) - Math.max(item.start, sub.start);
+      return overlap > 0.2;
+    });
+    const translationText = matchingSubs.map((sub) => sub.text).join(" ");
+
+    return {
+      ...item,
+      translation: translationText,
+    };
+  });
+}
