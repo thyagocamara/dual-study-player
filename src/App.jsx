@@ -14,6 +14,7 @@ function App() {
   const [videoSrc, setVideoSrc] = useState("/clip.webm");
   const [transcript, setTranscript] = useState(mockTranscript);
   const [selectedIds, setSelectedIds] = useState([]);
+  const [playbackRate, setPlaybackRate] = useState(1);
 
   const videoRef = useRef(null);
   const activeItemRef = useRef(null);
@@ -26,6 +27,7 @@ function App() {
     setVideoSrc(url);
     setCurrentTime(0);
     setLoopedId(null);
+    setPlaybackRate(1);
     e.target.value = "";
   };
 
@@ -134,6 +136,14 @@ function App() {
     if (!videoSrc.startsWith("blob:")) return;
     return () => URL.revokeObjectURL(videoSrc);
   }, [videoSrc]);
+
+  useEffect(() => {
+    if (!videoRef.current) {
+      return;
+    }
+
+    videoRef.current.playbackRate = playbackRate;
+  }, [playbackRate]);
 
   return (
     <div className="app-layout">

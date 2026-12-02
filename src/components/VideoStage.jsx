@@ -1,9 +1,13 @@
+const speeds = [0.5, 0.75, 1, 1.25];
+
 export function VideoStage({
   videoRef,
   videoSrc,
   onTimeUpdate,
   showTranslation,
   onToggleTranslation,
+  playbackRate,
+  onChangePlaybackRate,
   selectedCount,
   onClearSelection,
   onExportAnki,
@@ -18,9 +22,24 @@ export function VideoStage({
       />
 
       <div className="study-bar">
-        <button type="button" className="btn" onClick={onToggleTranslation}>
-          {showTranslation ? "Ocultar tradução" : "Mostrar tradução"}
-        </button>
+        <div className="study-actions">
+          <button type="button" className="btn" onClick={onToggleTranslation}>
+            {showTranslation ? "Ocultar tradução" : "Mostrar tradução"}
+          </button>
+
+          <div className="speed-controls">
+            {speeds.map((speed) => (
+              <button
+                type="button"
+                key={speed}
+                className={`btn ${playbackRate === speed ? "btn-active" : ""}`}
+                onClick={() => onChangePlaybackRate(speed)}
+              >
+                {speed}x
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="anki-controls">
           <span className="selection-count">Selecionadas: {selectedCount}</span>

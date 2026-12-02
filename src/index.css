@@ -275,3 +275,20 @@ body {
     border-color: var(--anki);
     background-color: rgba(77, 158, 115, 0.12);
 }
+
+.study-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.speed-controls {
+    display: flex;
+    gap: 4px;
+}
+
+.btn-active {
+    border-color: var(--accent);
+    color: var(--accent);
+}
