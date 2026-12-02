@@ -222,6 +222,83 @@ function App() {
     videoRef.current.playbackRate = playbackRate;
   }, [playbackRate]);
 
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      const tagName = e.target.tagName;
+      if (tagName === "INPUT" || tagName === "TEXTAREA") {
+        return;
+      }
+
+      if (e.code === "Space") {
+        if (!videoRef.current) {
+          return;
+        }
+
+        e.preventDefault();
+        if (videoRef.current.paused) {
+          videoRef.current.play();
+        } else {
+          videoRef.current.pause();
+        }
+        return;
+      }
+
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        const currentIndex = transcript.findIndex((x) => x.id === activeId);
+
+        if (currentIndex > 0) {
+          handleSeek(transcript[currentIndex - 1].start);
+          return;
+        }
+
+        const prevLine = [...transcript]
+          .reverse()
+          .find((x) => x.start < currentTime - 0.5);
+
+        if (prevLine) {
+          handleSeek(prevLine.start);
+        }
+        return;
+      }
+
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        const currentIndex = transcript.findIndex((x) => x.id === activeId);
+
+        if (currentIndex !== -1 && currentIndex < transcript.length - 1) {
+          handleSeek(transcript[currentIndex + 1].start);
+          return;
+        }
+
+        const nextLine = transcript.find((x) => x.start > currentTime);
+        if (nextLine) {
+          handleSeek(nextLine.start);
+        }
+        return;
+      }
+
+      if (e.key.toLowerCase() === "t") {
+        setShowTranslation((prev) => !prev);
+        return;
+      }
+
+      if (e.key.toLowerCase() === "l") {
+        if (loopedId !== null) {
+          setLoopedId(null);
+          return;
+        }
+
+        if (activeId) {
+          setLoopedId(activeId);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [transcript, currentTime, activeId, loopedId]);
+
   return (
     <div className="app-layout">
       <Topbar

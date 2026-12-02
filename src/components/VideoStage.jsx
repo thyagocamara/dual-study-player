@@ -77,6 +77,9 @@ export function VideoStage({
           </button>
         </div>
       </div>
+      <p className="shortcuts-hint">
+        Atalhos: Espaço (play/pause) · ←/→ (frases) · T (tradução) · L (loop)
+      </p>
     </section>
   );
 }

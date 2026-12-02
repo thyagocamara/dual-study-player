@@ -324,3 +324,9 @@ body {
     font-size: 0.88rem;
     color: var(--text-muted);
 }
+
+.shortcuts-hint {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    text-align: center;
+}
