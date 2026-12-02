@@ -4,6 +4,12 @@ import mockTranscript from "./data/mockTranscript.json";
 import { parseSubtitles, mergeTranslations } from "./utils/parseSubtitles";
 import { exportToAnki } from "./utils/exportAnki";
 
+function formatTime(seconds) {
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
 function App() {
   const [currentTime, setCurrentTime] = useState(0);
 
@@ -121,163 +127,189 @@ function App() {
 
     return () => URL.revokeObjectURL(videoSrc);
   }, [videoSrc]);
-
   return (
-    <main>
-      <h1>Dual Study Player</h1>
-      <video
-        ref={videoRef}
-        onTimeUpdate={(e) => {
-          handleTimeUpdate(e);
-        }}
-        controls
-        src={videoSrc}
-      />
-      <label>
-        Vídeo
-        <input
-          type="file"
-          accept="video/*,audio/*"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
+    <div className="app-layout">
+      <header className="topbar">
+        <h1>Dual Study Player</h1>
 
-            if (!file) {
-              return;
-            }
+        <div className="upload-group">
+          <label className="file-btn">
+            Vídeo
+            <input
+              type="file"
+              accept="video/*,audio/*"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
 
-            const url = URL.createObjectURL(file);
+                const url = URL.createObjectURL(file);
+                setVideoSrc(url);
+                setCurrentTime(0);
+                setLoopedId(null);
 
-            setVideoSrc(url);
-            setCurrentTime(0);
-            setLoopedId(null);
+                e.target.value = "";
+              }}
+            />
+          </label>
 
-            e.target.value = "";
-          }}
-        />
-      </label>
+          <label className="file-btn">
+            Legenda
+            <input
+              type="file"
+              accept=".srt,.vtt"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
 
-      <label>
-        Legenda
-        <input
-          type="file"
-          accept=".srt,.vtt"
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
+                const text = await file.text();
+                const parsedSubtitles = parseSubtitles(text);
+                if (parsedSubtitles.length === 0) return;
 
-            if (!file) {
-              return;
-            }
+                const formattedTranscript = parsedSubtitles.map((item) => ({
+                  id: item.id,
+                  start: item.start,
+                  end: item.end,
+                  original: item.text,
+                  translation: "",
+                }));
 
-            const text = await file.text();
-            const parsedSubtitles = parseSubtitles(text);
+                setTranscript(formattedTranscript);
+                setLoopedId(null);
+                setSelectedIds([]);
 
-            if (parsedSubtitles.length === 0) return;
+                e.target.value = "";
+              }}
+            />
+          </label>
 
-            const formattedTranscript = parsedSubtitles.map((item) => ({
-              id: item.id,
-              start: item.start,
-              end: item.end,
-              original: item.text,
-              translation: "",
-            }));
+          <label className="file-btn">
+            Tradução
+            <input
+              type="file"
+              accept=".srt,.vtt"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
 
-            setTranscript(formattedTranscript);
-            setLoopedId(null);
-            setSelectedIds([]);
+                const text = await file.text();
+                const parsedSubtitles = parseSubtitles(text);
+                if (parsedSubtitles.length === 0) return;
 
-            e.target.value = "";
-          }}
-        />
-      </label>
+                setTranscript((prev) =>
+                  mergeTranslations(prev, parsedSubtitles),
+                );
+                setShowTranslation(true);
 
-      <label>
-        Tradução
-        <input
-          type="file"
-          accept=".srt,.vtt"
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
+                e.target.value = "";
+              }}
+            />
+          </label>
+        </div>
+      </header>
 
-            if (!file) {
-              return;
-            }
+      <main className="workspace">
+        <section className="stage">
+          <video
+            ref={videoRef}
+            onTimeUpdate={handleTimeUpdate}
+            controls
+            src={videoSrc}
+          />
 
-            const text = await file.text();
-
-            const parsedSubtitles = parseSubtitles(text);
-
-            if (parsedSubtitles.length === 0) {
-              return;
-            }
-
-            setTranscript((prev) => mergeTranslations(prev, parsedSubtitles));
-
-            setShowTranslation(true);
-            e.target.value = "";
-          }}
-        />
-      </label>
-
-      <button
-        type="button"
-        onClick={() => setShowTranslation(!showTranslation)}
-      >
-        {showTranslation ? "Ocultar tradução" : "Mostrar tradução"}
-      </button>
-      <p>Frases selecionadas: {selectedIds.length}</p>
-      <button
-        type="button"
-        disabled={selectedIds.length === 0}
-        onClick={() => setSelectedIds([])}
-      >
-        Limpar seleção
-      </button>
-      <button
-        type="button"
-        disabled={selectedIds.length === 0}
-        onClick={() => handleExportAnki()}
-      >
-        Exportar para o Anki
-      </button>
-      <ul>
-        {transcript.map((itemTranscript) => {
-          const isActive = itemTranscript.id === activeId;
-
-          const isSelected = selectedIds.includes(itemTranscript.id);
-
-          return (
-            <li
-              className={`${isActive ? "isActive" : ""} ${itemTranscript.id === loopedId ? "locked-loop" : ""} ${isSelected ? "is-selected" : ""}`}
-              ref={isActive ? activeItemRef : null}
-              onClick={() => handleSeek(itemTranscript.start)}
-              key={itemTranscript.id}
+          <div className="study-bar">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setShowTranslation(!showTranslation)}
             >
-              <p>Original: {itemTranscript.original}</p>
-              {itemTranscript.translation && (
-                <p className={showTranslation ? "" : "hidden-translation"}>
-                  Translation: {itemTranscript.translation}
-                </p>
-              )}
+              {showTranslation ? "Ocultar tradução" : "Mostrar tradução"}
+            </button>
+
+            <div className="anki-controls">
+              <span className="selection-count">
+                Selecionadas: {selectedIds.length}
+              </span>
               <button
                 type="button"
-                className={itemTranscript.id === loopedId ? "locked-loop" : ""}
-                onClick={(e) =>
-                  handleToggleLoop(e, itemTranscript.id, itemTranscript.start)
-                }
+                className="btn"
+                disabled={selectedIds.length === 0}
+                onClick={() => setSelectedIds([])}
               >
-                Repetir
+                Limpar
               </button>
               <button
                 type="button"
-                onClick={(e) => handleToggleSelect(e, itemTranscript.id)}
+                className="btn btn-primary"
+                disabled={selectedIds.length === 0}
+                onClick={handleExportAnki}
               >
-                {isSelected ? "Selecionado" : "Salvar no anki"}
+                Exportar Anki (.tsv)
               </button>
-            </li>
-          );
-        })}
-      </ul>
-    </main>
+            </div>
+          </div>
+        </section>
+
+        <aside className="transcript-panel">
+          <div className="panel-header">
+            <h2>Transcrição</h2>
+          </div>
+
+          <ul className="transcript-list">
+            {transcript.map((itemTranscript) => {
+              const isActive = itemTranscript.id === activeId;
+              const isSelected = selectedIds.includes(itemTranscript.id);
+              const isLooped = itemTranscript.id === loopedId;
+
+              return (
+                <li
+                  className={`transcript-item ${isActive ? "isActive" : ""} ${isLooped ? "locked-loop" : ""} ${isSelected ? "is-selected" : ""}`}
+                  ref={isActive ? activeItemRef : null}
+                  onClick={() => handleSeek(itemTranscript.start)}
+                  key={itemTranscript.id}
+                >
+                  <div className="line-text">
+                    <span className="timestamp">
+                      {formatTime(itemTranscript.start)}
+                    </span>
+                    <p className="original-text">{itemTranscript.original}</p>
+                    {itemTranscript.translation && (
+                      <p
+                        className={`translation-text ${showTranslation ? "" : "hidden-translation"}`}
+                      >
+                        {itemTranscript.translation}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="line-actions">
+                    <button
+                      type="button"
+                      className={`action-btn ${isLooped ? "locked-loop" : ""}`}
+                      onClick={(e) =>
+                        handleToggleLoop(
+                          e,
+                          itemTranscript.id,
+                          itemTranscript.start,
+                        )
+                      }
+                    >
+                      {isLooped ? "Em loop" : "Repetir"}
+                    </button>
+                    <button
+                      type="button"
+                      className={`action-btn ${isSelected ? "is-selected" : ""}`}
+                      onClick={(e) => handleToggleSelect(e, itemTranscript.id)}
+                    >
+                      {isSelected ? "No Anki" : "Salvar"}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+      </main>
+    </div>
   );
 }
 
