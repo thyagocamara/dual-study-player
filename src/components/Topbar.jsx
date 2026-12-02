@@ -5,8 +5,9 @@ export function Topbar({
 }) {
   return (
     <header className="topbar">
-      <h1>Dual Study Player</h1>
-
+      <h1 className="brand-title">
+        amarelo<span className="brand-dot">.</span>
+      </h1>
       <div className="upload-group">
         <label className="file-btn">
           Vídeo

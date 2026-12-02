@@ -7,6 +7,8 @@ import { Topbar } from "./components/Topbar";
 import { VideoStage } from "./components/VideoStage";
 import { TranscriptPanel } from "./components/TranscriptPanel";
 
+import "@fontsource/fraunces/600-italic.css";
+
 function App() {
   const [currentTime, setCurrentTime] = useState(0);
   const [showTranslation, setShowTranslation] = useState(false);
