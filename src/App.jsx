@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import mockTranscript from "./data/mockTranscript.json";
 import { parseSubtitles, mergeTranslations } from "./utils/parseSubtitles";
+import { exportToAnki } from "./utils/exportAnki";
 
 function App() {
   const [currentTime, setCurrentTime] = useState(0);
@@ -85,6 +86,18 @@ function App() {
       }
       return [...prev, id];
     });
+  };
+
+  const handleExportAnki = () => {
+    const selectedItems = transcript.filter((item) =>
+      selectedIds.includes(item.id),
+    );
+
+    if (selectedItems.length === 0) {
+      return;
+    }
+
+    exportToAnki(selectedItems);
   };
 
   const activeId = transcript.find(
@@ -212,8 +225,19 @@ function App() {
         {showTranslation ? "Ocultar tradução" : "Mostrar tradução"}
       </button>
       <p>Frases selecionadas: {selectedIds.length}</p>
-      <button type="button" onClick={() => setSelectedIds([])}>
+      <button
+        type="button"
+        disabled={selectedIds.length === 0}
+        onClick={() => setSelectedIds([])}
+      >
         Limpar seleção
+      </button>
+      <button
+        type="button"
+        disabled={selectedIds.length === 0}
+        onClick={() => handleExportAnki()}
+      >
+        Exportar para o Anki
       </button>
       <ul>
         {transcript.map((itemTranscript) => {
