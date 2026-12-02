@@ -8,6 +8,8 @@ export function VideoStage({
   onToggleTranslation,
   playbackRate,
   onChangePlaybackRate,
+  autoPause,
+  onToggleAutoPause,
   selectedCount,
   onClearSelection,
   onExportAnki,
@@ -25,6 +27,14 @@ export function VideoStage({
         <div className="study-actions">
           <button type="button" className="btn" onClick={onToggleTranslation}>
             {showTranslation ? "Ocultar tradução" : "Mostrar tradução"}
+          </button>
+
+          <button
+            type="button"
+            className={`btn ${autoPause ? "btn-active" : ""}`}
+            onClick={onToggleAutoPause}
+          >
+            {autoPause ? "Pausa automática: ON" : "Pausa automática"}
           </button>
 
           <div className="speed-controls">

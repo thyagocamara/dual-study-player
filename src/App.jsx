@@ -15,29 +15,38 @@ function App() {
   const [transcript, setTranscript] = useState(mockTranscript);
   const [selectedIds, setSelectedIds] = useState([]);
   const [playbackRate, setPlaybackRate] = useState(1);
+  const [autoPause, setAutoPause] = useState(false);
 
   const videoRef = useRef(null);
   const activeItemRef = useRef(null);
+  const lastActiveRef = useRef(null);
 
   const handleVideoUpload = (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file) {
+      return;
+    }
 
     const url = URL.createObjectURL(file);
     setVideoSrc(url);
     setCurrentTime(0);
     setLoopedId(null);
     setPlaybackRate(1);
+    lastActiveRef.current = null;
     e.target.value = "";
   };
 
   const handleSubtitleUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file) {
+      return;
+    }
 
     const text = await file.text();
     const parsedSubtitles = parseSubtitles(text);
-    if (parsedSubtitles.length === 0) return;
+    if (parsedSubtitles.length === 0) {
+      return;
+    }
 
     const formattedTranscript = parsedSubtitles.map((item) => ({
       id: item.id,
@@ -50,16 +59,21 @@ function App() {
     setTranscript(formattedTranscript);
     setLoopedId(null);
     setSelectedIds([]);
+    lastActiveRef.current = null;
     e.target.value = "";
   };
 
   const handleTranslationUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file) {
+      return;
+    }
 
     const text = await file.text();
     const parsedSubtitles = parseSubtitles(text);
-    if (parsedSubtitles.length === 0) return;
+    if (parsedSubtitles.length === 0) {
+      return;
+    }
 
     setTranscript((prev) => mergeTranslations(prev, parsedSubtitles));
     setShowTranslation(true);
@@ -67,56 +81,97 @@ function App() {
   };
 
   const handleTimeUpdate = (e) => {
-    if (!videoRef.current) return;
+    if (!videoRef.current) {
+      return;
+    }
 
     const now = e.currentTarget.currentTime;
     setCurrentTime(now);
 
-    if (loopedId === null) return;
+    if (loopedId !== null) {
+      const itemTranscript = transcript.find((x) => x.id === loopedId);
 
-    const itemTranscript = transcript.find((x) => x.id === loopedId);
-    if (!itemTranscript) return;
+      if (!itemTranscript) {
+        return;
+      }
 
-    if (now > itemTranscript.end + 1 || now < itemTranscript.start - 0.2) {
-      setLoopedId(null);
+      if (now > itemTranscript.end + 1 || now < itemTranscript.start - 0.2) {
+        setLoopedId(null);
+        return;
+      }
+
+      if (now < itemTranscript.end) {
+        return;
+      }
+
+      videoRef.current.currentTime = itemTranscript.start;
+      videoRef.current.play();
       return;
     }
 
-    if (now < itemTranscript.end) return;
+    const prevItem = lastActiveRef.current;
 
-    videoRef.current.currentTime = itemTranscript.start;
-    videoRef.current.play();
+    if (
+      autoPause &&
+      prevItem &&
+      now >= prevItem.end &&
+      now < prevItem.end + 1
+    ) {
+      videoRef.current.pause();
+      lastActiveRef.current = null;
+      return;
+    }
+
+    const currentItem = transcript.find((x) => now >= x.start && now < x.end);
+
+    if (currentItem) {
+      lastActiveRef.current = currentItem;
+    }
   };
 
   const handleSeek = (time) => {
-    if (!videoRef.current) return;
+    if (!videoRef.current) {
+      return;
+    }
+
     videoRef.current.currentTime = time;
     videoRef.current.play();
     setLoopedId(null);
+    lastActiveRef.current = null;
   };
 
   const handleToggleLoop = (e, id, start) => {
     e.stopPropagation();
+
     if (id === loopedId) {
       setLoopedId(null);
       return;
     }
+
     handleSeek(start);
     setLoopedId(id);
   };
 
   const handleToggleSelect = (e, id) => {
     e.stopPropagation();
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
+
+    setSelectedIds((prev) => {
+      if (prev.includes(id)) {
+        return prev.filter((item) => item !== id);
+      }
+      return [...prev, id];
+    });
   };
 
   const handleExportAnki = () => {
     const selectedItems = transcript.filter((item) =>
       selectedIds.includes(item.id),
     );
-    if (selectedItems.length === 0) return;
+
+    if (selectedItems.length === 0) {
+      return;
+    }
+
     exportToAnki(selectedItems);
   };
 
@@ -125,7 +180,10 @@ function App() {
   )?.id;
 
   useEffect(() => {
-    if (!activeItemRef.current) return;
+    if (!activeItemRef.current) {
+      return;
+    }
+
     activeItemRef.current.scrollIntoView({
       behavior: "smooth",
       block: "center",
@@ -133,7 +191,10 @@ function App() {
   }, [activeId]);
 
   useEffect(() => {
-    if (!videoSrc.startsWith("blob:")) return;
+    if (!videoSrc.startsWith("blob:")) {
+      return;
+    }
+
     return () => URL.revokeObjectURL(videoSrc);
   }, [videoSrc]);
 
@@ -160,6 +221,10 @@ function App() {
           onTimeUpdate={handleTimeUpdate}
           showTranslation={showTranslation}
           onToggleTranslation={() => setShowTranslation((prev) => !prev)}
+          playbackRate={playbackRate}
+          onChangePlaybackRate={setPlaybackRate}
+          autoPause={autoPause}
+          onToggleAutoPause={() => setAutoPause((prev) => !prev)}
           selectedCount={selectedIds.length}
           onClearSelection={() => setSelectedIds([])}
           onExportAnki={handleExportAnki}
