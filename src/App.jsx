@@ -14,6 +14,8 @@ function App() {
 
   const [transcript, setTranscript] = useState(mockTranscript);
 
+  const [selectedIds, setSelectedIds] = useState([]);
+
   const videoRef = useRef(null);
 
   const activeItemRef = useRef(null);
@@ -72,6 +74,17 @@ function App() {
     }
     handleSeek(start);
     setLoopedId(id);
+  };
+
+  const handleToggleSelect = (e, id) => {
+    e.stopPropagation();
+
+    setSelectedIds((prev) => {
+      if (prev.includes(id)) {
+        return prev.filter((item) => item !== id);
+      }
+      return [...prev, id];
+    });
   };
 
   const activeId = transcript.find(
@@ -157,6 +170,7 @@ function App() {
 
             setTranscript(formattedTranscript);
             setLoopedId(null);
+            setSelectedIds([]);
 
             e.target.value = "";
           }}
@@ -197,13 +211,19 @@ function App() {
       >
         {showTranslation ? "Ocultar tradução" : "Mostrar tradução"}
       </button>
+      <p>Frases selecionadas: {selectedIds.length}</p>
+      <button type="button" onClick={() => setSelectedIds([])}>
+        Limpar seleção
+      </button>
       <ul>
         {transcript.map((itemTranscript) => {
           const isActive = itemTranscript.id === activeId;
 
+          const isSelected = selectedIds.includes(itemTranscript.id);
+
           return (
             <li
-              className={`${isActive ? "isActive" : ""} ${itemTranscript.id === loopedId ? "locked-loop" : ""}`}
+              className={`${isActive ? "isActive" : ""} ${itemTranscript.id === loopedId ? "locked-loop" : ""} ${isSelected ? "is-selected" : ""}`}
               ref={isActive ? activeItemRef : null}
               onClick={() => handleSeek(itemTranscript.start)}
               key={itemTranscript.id}
@@ -222,6 +242,12 @@ function App() {
                 }
               >
                 Repetir
+              </button>
+              <button
+                type="button"
+                onClick={(e) => handleToggleSelect(e, itemTranscript.id)}
+              >
+                {isSelected ? "Selecionado" : "Salvar no anki"}
               </button>
             </li>
           );
