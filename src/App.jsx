@@ -16,6 +16,7 @@ function App() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [autoPause, setAutoPause] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
 
   const videoRef = useRef(null);
   const activeItemRef = useRef(null);
@@ -59,6 +60,7 @@ function App() {
     setTranscript(formattedTranscript);
     setLoopedId(null);
     setSelectedIds([]);
+    setSearchTerm("");
     lastActiveRef.current = null;
     e.target.value = "";
   };
@@ -76,7 +78,6 @@ function App() {
     }
 
     setTranscript((prev) => mergeTranslations(prev, parsedSubtitles));
-    setShowTranslation(true);
     e.target.value = "";
   };
 
@@ -179,6 +180,21 @@ function App() {
     (x) => currentTime >= x.start && currentTime < x.end,
   )?.id;
 
+  const normalizedSearch = searchTerm.trim().toLowerCase();
+
+  const filteredTranscript = normalizedSearch
+    ? transcript.filter((item) => {
+        const matchesOriginal = item.original
+          .toLowerCase()
+          .includes(normalizedSearch);
+        const matchesTranslation = (item.translation || "")
+          .toLowerCase()
+          .includes(normalizedSearch);
+
+        return matchesOriginal || matchesTranslation;
+      })
+    : transcript;
+
   useEffect(() => {
     if (!activeItemRef.current) {
       return;
@@ -219,6 +235,7 @@ function App() {
           videoRef={videoRef}
           videoSrc={videoSrc}
           onTimeUpdate={handleTimeUpdate}
+          transcript={transcript}
           showTranslation={showTranslation}
           onToggleTranslation={() => setShowTranslation((prev) => !prev)}
           playbackRate={playbackRate}
@@ -231,7 +248,9 @@ function App() {
         />
 
         <TranscriptPanel
-          transcript={transcript}
+          transcript={filteredTranscript}
+          searchTerm={searchTerm}
+          onSearchChange={setSearchTerm}
           activeId={activeId}
           loopedId={loopedId}
           selectedIds={selectedIds}

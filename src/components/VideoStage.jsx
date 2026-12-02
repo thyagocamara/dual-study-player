@@ -4,6 +4,7 @@ export function VideoStage({
   videoRef,
   videoSrc,
   onTimeUpdate,
+  transcript,
   showTranslation,
   onToggleTranslation,
   playbackRate,
@@ -25,7 +26,12 @@ export function VideoStage({
 
       <div className="study-bar">
         <div className="study-actions">
-          <button type="button" className="btn" onClick={onToggleTranslation}>
+          <button
+            type="button"
+            className="btn"
+            disabled={transcript?.[0].translation === ""}
+            onClick={onToggleTranslation}
+          >
             {showTranslation ? "Ocultar tradução" : "Mostrar tradução"}
           </button>
 

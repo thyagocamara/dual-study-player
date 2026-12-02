@@ -6,6 +6,8 @@ function formatTime(seconds) {
 
 export function TranscriptPanel({
   transcript,
+  searchTerm,
+  onSearchChange,
   activeId,
   loopedId,
   selectedIds,
@@ -19,9 +21,20 @@ export function TranscriptPanel({
     <aside className="transcript-panel">
       <div className="panel-header">
         <h2>Transcrição</h2>
+        <input
+          type="search"
+          className="search-input"
+          placeholder="Buscar frase ou tradução..."
+          value={searchTerm}
+          onChange={(e) => onSearchChange(e.target.value)}
+        />
       </div>
 
       <ul className="transcript-list">
+        {transcript.length === 0 && (
+          <li className="empty-state">Nenhuma frase encontrada.</li>
+        )}
+
         {transcript.map((item) => {
           const isActive = item.id === activeId;
           const isSelected = selectedIds.includes(item.id);

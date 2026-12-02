@@ -292,3 +292,35 @@ body {
     border-color: var(--accent);
     color: var(--accent);
 }
+
+.panel-header {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.search-input {
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 0.85rem;
+    color: var(--text);
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    outline: none;
+    transition: border-color 0.15s;
+}
+
+.search-input::placeholder {
+    color: var(--text-muted);
+}
+
+.search-input:focus {
+    border-color: var(--accent);
+}
+
+.empty-state {
+    padding: 24px 20px;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+}
